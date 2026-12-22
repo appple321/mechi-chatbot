@@ -6,7 +6,11 @@ SECRET_KEY = "django-insecure-mmc-local-dev-change-this-key-in-production"
 
 DEBUG = True
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+ALLOWED_HOSTS = [ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+    'mechi-chatbot.onrender.com',
+]]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
