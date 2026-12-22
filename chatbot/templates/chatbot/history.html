@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}History - Mechi Multiple Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-head">
+        <div>
+            <h1>Conversation History</h1>
+            <p>Review, search, resume, or remove your previous conversations.</p>
+        </div>
+        <form method="post" action="{% url 'new_chat' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">New conversation</button>
+        </form>
+    </div>
+
+    <form method="get" class="filter-bar">
+        <div class="field field-grow">
+            <label for="q">Search history</label>
+            <input type="text" id="q" name="q" class="input" value="{{ query }}" placeholder="Search by question, answer, or title">
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary">Search</button>
+            {% if query %}
+            <a href="{% url 'history' %}" class="btn">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="history-grid">
+        <div class="card" style="padding:0;">
+            {% for session in page_obj %}
+            <div class="session-row {% if selected_session and selected_session.pk == session.pk %}active{% endif %}">
+                <div class="session-info">
+                    <a href="{% url 'history' %}?view={{ session.pk }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="session-title">
+                        {{ session.title }}
+                    </a>
+                    <div class="session-meta">
+                        {{ session.question_count }} question{{ session.question_count|pluralize }} &middot; Updated {{ session.updated_at|date:"Y-m-d H:i" }}
+                    </div>
+                </div>
+                <div class="session-actions">
+                    <a href="{% url 'chat' %}?session={{ session.pk }}" class="btn btn-sm">Resume</a>
+                    <form method="post" action="{% url 'delete_session' session.pk %}" onsubmit="return confirm('Delete this conversation from your history?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-danger-soft">Delete</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                {% if query %}
+                No conversations matched "{{ query }}".
+                {% else %}
+                You have not asked any questions yet. Start a conversation from the Chat page.
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            {% if page_obj.paginator.num_pages > 1 %}
+            <div class="pagination" style="padding:12px 14px; border-top:1px solid var(--border); margin-top:0;">
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div class="pagination-links">
+                    {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="btn btn-sm">Previous</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="btn btn-sm">Next</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            {% if selected_session %}
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px;">
+                <div>
+                    <h2 style="margin-bottom:2px;">{{ selected_session.title }}</h2>
+                    <div class="muted" style="font-size:0.8rem;">Started {{ selected_session.created_at|date:"Y-m-d H:i" }}</div>
+                </div>
+                <a href="{% url 'chat' %}?session={{ selected_session.pk }}" class="btn btn-sm btn-primary">Open in chat</a>
+            </div>
+            <div class="transcript-list">
+                {% for msg in selected_messages %}
+                <div class="transcript-item {{ msg.role }}">
+                    <div class="transcript-role">
+                        {% if msg.role == 'user' %}You{% else %}Assistant{% endif %} &middot; {{ msg.created_at|date:"H:i" }}
+                        {% if msg.role == 'assistant' and msg.source_section %}
+                        &middot; {{ msg.source_section }}
+                        {% endif %}
+                    </div>
+                    <div class="transcript-text">{{ msg.content }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                Select a conversation on the left to read its full transcript.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

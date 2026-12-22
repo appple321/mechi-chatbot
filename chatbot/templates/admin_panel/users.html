@@ -1,0 +1,91 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block admin_content %}
+<div class="two-col" style="grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr); align-items:start;">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Questions</th>
+                    <th>Unmatched</th>
+                    <th>Last Activity</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users_list %}
+                <tr>
+                    <td>
+                        <a href="{% url 'admin_user_detail' u.pk %}" style="font-weight:500;">{{ u.username }}</a>
+                        {% if u.first_name or u.email %}
+                        <div class="muted" style="font-size:0.76rem;">
+                            {{ u.first_name }}{% if u.first_name and u.email %} &middot; {% endif %}{{ u.email }}
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_superuser or u.is_staff %}
+                        <span class="badge badge-accent">Admin</span>
+                        {% else %}
+                        <span class="badge">User</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge badge-ok">Active</span>
+                        {% else %}
+                        <span class="badge badge-err">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ u.question_count }}</td>
+                    <td>{{ u.unmatched_count }}</td>
+                    <td class="muted" style="white-space:nowrap;">
+                        {% if u.last_activity %}{{ u.last_activity|date:"Y-m-d H:i" }}{% else %}No chats{% endif %}
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <div style="display:flex; gap:6px;">
+                            <a href="{% url 'admin_user_detail' u.pk %}" class="btn btn-sm">Trace</a>
+                            {% if u.pk != request.user.pk %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="user_id" value="{{ u.pk }}">
+                                <button type="submit" name="toggle_active" class="btn btn-sm">
+                                    {% if u.is_active %}Disable{% else %}Enable{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Create User Account</h2>
+        <p class="muted" style="font-size:0.84rem; margin-bottom:14px;">Add a regular user or another administrator account.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in create_form %}
+            <div class="field">
+                {% if field.field.widget.input_type == "checkbox" %}
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    {{ field }} <span>{{ field.label }}</span>
+                </label>
+                {% else %}
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% endif %}
+                {% for error in field.errors %}
+                <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit" name="create_user" class="btn btn-primary" style="width:100%;">Create user</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Mechi Multiple Campus Assistant{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    {% if user.is_authenticated %}
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="{% url 'chat' %}" class="brand">
+                <span class="brand-title">Mechi Multiple Campus</span>
+                <span class="brand-sub">Tribhuvan University Information Assistant</span>
+            </a>
+
+            <nav class="main-nav" aria-label="Primary navigation">
+                <a href="{% url 'chat' %}" class="nav-link {% if request.resolver_match.url_name == 'chat' %}active{% endif %}">Chat</a>
+                <a href="{% url 'courses' %}" class="nav-link {% if request.resolver_match.url_name == 'courses' %}active{% endif %}">Courses</a>
+                <a href="{% url 'history' %}" class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}">History</a>
+                {% if user.is_staff or user.is_superuser %}
+                <a href="{% url 'admin_dashboard' %}" class="nav-link {% if 'admin_' in request.resolver_match.url_name %}active{% endif %}">Admin Panel</a>
+                <a href="{% url 'admin:index' %}" class="nav-link">Django Admin</a>
+                {% endif %}
+            </nav>
+
+            <div class="header-user">
+                <span class="user-label">{{ user.username }}</span>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-ghost">Log out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+    {% endif %}
+
+    {% if messages %}
+    <div class="messages-wrap">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{% static 'js/chat.js' %}"></script>
+</body>
+</html>

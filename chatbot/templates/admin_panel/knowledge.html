@@ -1,0 +1,89 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block admin_content %}
+<div class="knowledge-layout">
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+            <div>
+                <h2 style="margin-bottom:2px;">Editable Knowledge File</h2>
+                <div class="mono muted">{{ kb_stats.path }}</div>
+            </div>
+            <div class="muted" style="font-size:0.8rem;" id="live-editor-stats">
+                {{ kb_stats.line_count }} lines, {{ kb_stats.char_count }} characters
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="field">
+                {{ form.content }}
+                {% for error in form.content.errors %}
+                <div class="field-error">{{ error }}</div>
+                {% endfor %}
+                <div class="field-help">
+                    Supports both the structured guide format (==== divisions, A./B. programmes, 1. MA programmes) and simple [Section Title] headings. Saving writes directly to disk and updates the chatbot immediately. Editing the file externally also reloads automatically.
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+                <div class="field" style="flex:1; min-width:220px; margin-bottom:0;">
+                    <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+                    {{ form.note }}
+                </div>
+                <button type="submit" class="btn btn-primary" style="padding:9px 18px;">Save knowledge file</button>
+            </div>
+        </form>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+            <h2>Parsed Sections ({{ kb_stats.section_count }})</h2>
+            <p class="muted" style="font-size:0.82rem; margin-bottom:10px;">
+                {{ kb_stats.course_count }} programme{{ kb_stats.course_count|pluralize }} automatically listed in Suggested Courses.
+                {% if kb_stats.modified_at %}
+                Last modified: {{ kb_stats.modified_at|date:"Y-m-d H:i" }} UTC.
+                {% endif %}
+            </p>
+            <ul class="section-list" style="max-height:320px; overflow-y:auto;">
+                {% for sec in sections %}
+                <li>
+                    <span style="min-width:0; overflow:hidden; text-overflow:ellipsis;">{{ sec.title }}</span>
+                    {% if sec.category == "course" %}
+                    <span class="badge badge-accent">Course</span>
+                    {% else %}
+                    <span class="badge">Info</span>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="muted">No sections detected.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>Revision History</h2>
+            {% if revisions %}
+            <ul class="section-list">
+                {% for rev in revisions %}
+                <li style="align-items:flex-start;">
+                    <div style="min-width:0;">
+                        <div style="font-weight:500;">#{{ rev.pk }} &middot; {{ rev.note|default:"Saved update" }}</div>
+                        <div class="muted" style="font-size:0.76rem;">
+                            {% if rev.edited_by %}{{ rev.edited_by.username }}{% else %}system{% endif %}
+                            &middot; {{ rev.created_at|date:"Y-m-d H:i" }}
+                            &middot; {{ rev.section_count }} sections
+                        </div>
+                    </div>
+                    <form method="post" action="{% url 'admin_restore_revision' rev.pk %}" onsubmit="return confirm('Restore revision #{{ rev.pk }} into campus_info.txt?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm">Restore</button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted" style="margin:0; font-size:0.84rem;">No revisions saved yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

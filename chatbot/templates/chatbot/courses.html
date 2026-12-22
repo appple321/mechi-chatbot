@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Courses - Mechi Multiple Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-head">
+        <div>
+            <h1>Programmes Listed in Campus Guide</h1>
+            <p>{{ total_courses }} programmes automatically parsed from <span class="mono">data/campus_info.txt</span>. Select any programme to ask the assistant about it.</p>
+        </div>
+        <a href="{% url 'chat' %}" class="btn">Back to chat</a>
+    </div>
+
+    {% for faculty, courses in grouped_courses.items %}
+    <section class="courses-group">
+        <h2>{{ faculty }}</h2>
+        <div class="courses-grid">
+            {% for course in courses %}
+            <article class="course-card">
+                <div class="course-card-head">
+                    <div>
+                        <div class="course-card-title">{{ course.name }}</div>
+                        <div class="course-card-sub">{{ course.title }}</div>
+                    </div>
+                    <span class="badge badge-accent">{{ course.level }}</span>
+                </div>
+                <div class="course-card-body">
+                    {{ course.summary|truncatechars:190 }}
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+                    <a href="{% url 'chat' %}?ask={{ course.prompt|urlencode }}" class="btn btn-sm btn-primary">Ask overview</a>
+                    <a href="{% url 'chat' %}?ask={{ 'What is the eligibility for '|add:course.name|urlencode }}" class="btn btn-sm">Eligibility</a>
+                    <a href="{% url 'chat' %}?ask={{ 'What are the subjects in '|add:course.name|urlencode }}" class="btn btn-sm">Subjects</a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% empty %}
+    <div class="card empty-state">
+        No programmes were parsed from <span class="mono">campus_info.txt</span>.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

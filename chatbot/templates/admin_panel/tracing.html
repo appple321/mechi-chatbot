@@ -1,0 +1,105 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block admin_content %}
+<form method="get" class="card card-tight filter-bar">
+    <div class="field field-grow">
+        <label for="q">Search question, section, or username</label>
+        <input type="text" id="q" name="q" class="input" value="{{ filters.q }}" placeholder="Search text...">
+    </div>
+    <div class="field field-sm">
+        <label for="user">User</label>
+        <select id="user" name="user" class="select">
+            <option value="">All users</option>
+            {% for u in all_users %}
+            <option value="{{ u.pk }}" {% if filters.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.username }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field field-sm">
+        <label for="status">Match Status</label>
+        <select id="status" name="status" class="select">
+            <option value="">All</option>
+            <option value="matched" {% if filters.status == "matched" %}selected{% endif %}>Matched</option>
+            <option value="unmatched" {% if filters.status == "unmatched" %}selected{% endif %}>Unmatched</option>
+        </select>
+    </div>
+    <div class="field field-sm">
+        <label for="section">Source Section</label>
+        <select id="section" name="section" class="select">
+            <option value="">All sections</option>
+            {% for sec in all_sections %}
+            <option value="{{ sec }}" {% if filters.section == sec %}selected{% endif %}>{{ sec }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'admin_tracing' %}" class="btn">Reset</a>
+    </div>
+</form>
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>User</th>
+                <th>Question</th>
+                <th>Source Section</th>
+                <th>Match</th>
+                <th>Assistant Reply</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in trace_rows %}
+            <tr>
+                <td class="muted" style="white-space:nowrap;">{{ row.question.created_at|date:"Y-m-d H:i" }}</td>
+                <td style="white-space:nowrap;">
+                    <a href="{% url 'admin_user_detail' row.question.user_id %}">{{ row.question.user.username }}</a>
+                </td>
+                <td>
+                    <div>{{ row.question.content }}</div>
+                    <div class="muted" style="font-size:0.75rem;">Session #{{ row.question.session_id }}</div>
+                </td>
+                <td>{{ row.question.source_section|default:"-" }}</td>
+                <td style="white-space:nowrap;">
+                    {% if row.question.is_matched %}
+                    <span class="badge badge-ok">Matched {% widthratio row.question.confidence 1 100 %}%</span>
+                    {% else %}
+                    <span class="badge badge-warn">Unmatched</span>
+                    {% endif %}
+                </td>
+                <td class="reply-preview">
+                    {% if row.reply %}
+                    <div>{{ row.reply.content|truncatechars:95 }}</div>
+                    <details>
+                        <summary>View full reply</summary>
+                        <div class="reply-full">{{ row.reply.content }}</div>
+                    </details>
+                    {% else %}
+                    <span class="muted">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="empty-state">No traced questions match the selected filters.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="pagination">
+    <span>Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} total)</span>
+    <div class="pagination-links">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ filters.q|urlencode }}&user={{ filters.user|urlencode }}&status={{ filters.status|urlencode }}&section={{ filters.section|urlencode }}" class="btn btn-sm">Previous</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ filters.q|urlencode }}&user={{ filters.user|urlencode }}&status={{ filters.status|urlencode }}&section={{ filters.section|urlencode }}" class="btn btn-sm">Next</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

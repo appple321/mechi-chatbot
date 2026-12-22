@@ -1,0 +1,63 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block admin_content %}
+<div class="page-head" style="margin-bottom:16px;">
+    <div>
+        <h2 style="font-size:1.25rem;">User Trace: {{ target_user.username }}</h2>
+        <p>
+            {% if target_user.first_name %}{{ target_user.first_name }} &middot; {% endif %}
+            Joined {{ target_user.date_joined|date:"Y-m-d" }} &middot;
+            Last login: {% if target_user.last_login %}{{ target_user.last_login|date:"Y-m-d H:i" }}{% else %}Never{% endif %}
+        </p>
+    </div>
+    <a href="{% url 'admin_users' %}" class="btn btn-sm">Back to users</a>
+</div>
+
+<div class="stats-grid" style="max-width:600px;">
+    <div class="stat-card">
+        <div class="stat-label">Total Questions</div>
+        <div class="stat-value">{{ total_questions }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Unmatched</div>
+        <div class="stat-value">{{ unmatched_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Sessions</div>
+        <div class="stat-value">{{ sessions|length }}</div>
+    </div>
+</div>
+
+{% for session in sessions %}
+<div class="card" style="margin-bottom:14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;">
+        <div>
+            <h3 style="margin:0;">{{ session.title }}</h3>
+            <div class="muted" style="font-size:0.78rem;">
+                Session #{{ session.pk }} &middot; {{ session.question_count }} question{{ session.question_count|pluralize }} &middot; Updated {{ session.updated_at|date:"Y-m-d H:i" }}
+            </div>
+        </div>
+    </div>
+    <div class="transcript-list">
+        {% for msg in session.messages.all %}
+        <div class="transcript-item {{ msg.role }}">
+            <div class="transcript-role">
+                {% if msg.role == 'user' %}{{ target_user.username }}{% else %}Assistant{% endif %}
+                &middot; {{ msg.created_at|date:"Y-m-d H:i" }}
+                {% if msg.source_section %}
+                &middot; {{ msg.source_section }}
+                {% endif %}
+                {% if msg.role == 'user' and not msg.is_matched %}
+                &middot; <span style="color:var(--warn-text);">Unmatched</span>
+                {% endif %}
+            </div>
+            <div class="transcript-text">{{ msg.content }}</div>
+        </div>
+        {% empty %}
+        <div class="muted" style="font-size:0.85rem;">Empty session (no messages sent).</div>
+        {% endfor %}
+    </div>
+</div>
+{% empty %}
+<div class="card empty-state">This user has no recorded chat sessions yet.</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block admin_content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Registered Users</div>
+        <div class="stat-value">{{ stats.total_users }}</div>
+        <div class="stat-note"><a href="{% url 'admin_users' %}">Manage users</a></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Questions</div>
+        <div class="stat-value">{{ stats.total_questions }}</div>
+        <div class="stat-note">{{ stats.total_sessions }} active conversation{{ stats.total_sessions|pluralize }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Matched Answers</div>
+        <div class="stat-value">{{ stats.matched_questions }}</div>
+        <div class="stat-note">Answered from campus_info.txt</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Unmatched Questions</div>
+        <div class="stat-value">{{ stats.unmatched_questions }}</div>
+        <div class="stat-note"><a href="{% url 'admin_tracing' %}?status=unmatched">Review unmatched</a></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Knowledge File</div>
+        <div class="stat-value">{{ kb_stats.section_count }}</div>
+        <div class="stat-note">{{ kb_stats.course_count }} programmes &middot; <a href="{% url 'admin_knowledge' %}">Edit file</a></div>
+    </div>
+</div>
+
+<div class="two-col">
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="margin:0;">Recent Questions</h2>
+            <a href="{% url 'admin_tracing' %}" class="btn btn-sm">View all</a>
+        </div>
+        {% if recent_questions %}
+        <div class="table-wrap" style="border:none;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Question</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for msg in recent_questions %}
+                    <tr>
+                        <td class="muted" style="white-space:nowrap;">{{ msg.created_at|date:"m-d H:i" }}</td>
+                        <td><a href="{% url 'admin_user_detail' msg.user_id %}">{{ msg.user.username }}</a></td>
+                        <td>{{ msg.content|truncatechars:70 }}</td>
+                        <td>
+                            {% if msg.is_matched %}
+                            <span class="badge badge-ok">Matched</span>
+                            {% else %}
+                            <span class="badge badge-warn">Unmatched</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">No questions have been asked yet.</div>
+        {% endif %}
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+            <h2>Unmatched Questions to Review</h2>
+            {% if unmatched_recent %}
+            <ul class="section-list">
+                {% for msg in unmatched_recent %}
+                <li>
+                    <div>
+                        <div>{{ msg.content|truncatechars:85 }}</div>
+                        <div class="muted" style="font-size:0.76rem;">by {{ msg.user.username }} &middot; {{ msg.created_at|date:"Y-m-d H:i" }}</div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            <div style="margin-top:10px;">
+                <a href="{% url 'admin_knowledge' %}" class="btn btn-sm">Update campus_info.txt</a>
+            </div>
+            {% else %}
+            <p class="muted" style="margin:0; font-size:0.86rem;">No unmatched questions right now.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Most Referenced Sections</h2>
+            {% if top_topics %}
+            <ul class="section-list">
+                {% for topic in top_topics %}
+                <li>
+                    <span>{{ topic.source_section }}</span>
+                    <span class="badge">{{ topic.total }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted" style="margin:0; font-size:0.86rem;">Section statistics will appear after users ask questions.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

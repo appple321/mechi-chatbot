@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel - Mechi Multiple Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-head">
+        <div>
+            <h1>Admin Panel</h1>
+            <p>Monitor users, trace every question and answer, and edit the campus knowledge text file.</p>
+        </div>
+        <a href="{% url 'admin:index' %}" class="btn">Open Django Admin</a>
+    </div>
+
+    <nav class="admin-tabs" aria-label="Admin sections">
+        <a href="{% url 'admin_dashboard' %}" class="admin-tab {% if active_tab == 'dashboard' %}active{% endif %}">Overview</a>
+        <a href="{% url 'admin_tracing' %}" class="admin-tab {% if active_tab == 'tracing' %}active{% endif %}">Question Tracing</a>
+        <a href="{% url 'admin_users' %}" class="admin-tab {% if active_tab == 'users' %}active{% endif %}">Users</a>
+        <a href="{% url 'admin_knowledge' %}" class="admin-tab {% if active_tab == 'knowledge' %}active{% endif %}">Knowledge Base (TXT)</a>
+    </nav>
+
+    {% block admin_content %}{% endblock %}
+</div>
+{% endblock %}

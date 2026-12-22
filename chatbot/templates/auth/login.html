@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sign In - Mechi Multiple Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <div class="auth-brand-title">Mechi Multiple Campus</div>
+            <div class="auth-brand-sub">Sign in to ask questions about programmes, subjects, eligibility, and campus contacts.</div>
+        </div>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-error" style="margin-bottom: 14px;">
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="field">
+                <label for="{{ form.username.id_for_label }}">Username</label>
+                {{ form.username }}
+                {% for error in form.username.errors %}
+                <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.password.id_for_label }}">Password</label>
+                {{ form.password }}
+                {% for error in form.password.errors %}
+                <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Sign in</button>
+        </form>
+
+        <div class="auth-footer">
+            New user? <a href="{% url 'register' %}">Create an account</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

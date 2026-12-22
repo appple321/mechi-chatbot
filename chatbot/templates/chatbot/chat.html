@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Chat - Mechi Multiple Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="chat-layout" id="chat-app" data-api-url="{% url 'send_message_api' %}">
+    <aside class="chat-sidebar" aria-label="Suggestions and recent conversations">
+        <div class="sidebar-section">
+            <div class="sidebar-title">
+                <span>Suggested Courses</span>
+                <a href="{% url 'courses' %}" style="font-size:0.74rem; text-transform:none; letter-spacing:0;">View all</a>
+            </div>
+            <div class="course-chips">
+                {% for course in suggested_courses %}
+                <button type="button" class="chip" data-prompt="{{ course.prompt }}" title="{{ course.title }}">
+                    {{ course.name }}
+                </button>
+                {% empty %}
+                <span class="muted" style="font-size:0.82rem;">No courses found in campus_info.txt.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title"><span>Suggested Questions</span></div>
+            <div class="question-list">
+                {% for q in suggested_questions %}
+                <button type="button" class="prompt-btn" data-prompt="{{ q }}">{{ q }}</button>
+                {% empty %}
+                <span class="muted" style="font-size:0.82rem;">No suggested questions configured.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title">
+                <span>Recent Chats</span>
+                <form method="post" action="{% url 'new_chat' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-ghost" style="padding:2px 6px; font-size:0.75rem;">New</button>
+                </form>
+            </div>
+            <div class="recent-list">
+                {% for s in recent_sessions %}
+                <a href="{% url 'chat' %}?session={{ s.pk }}" class="recent-item {% if s.pk == active_session.pk %}active{% endif %}">
+                    {{ s.title }}
+                </a>
+                {% empty %}
+                <span class="muted" style="font-size:0.82rem;">No saved chats yet.</span>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+
+    <section class="chat-main" aria-label="Chat conversation">
+        <div class="chat-topbar">
+            <div style="min-width:0;">
+                <div class="chat-topbar-title" id="active-session-title">{{ active_session.title }}</div>
+                <div class="chat-topbar-meta">
+                    Grounded in campus_info.txt ({{ kb_stats.section_count }} sections, {{ kb_stats.course_count }} programmes)
+                </div>
+            </div>
+            <form method="post" action="{% url 'new_chat' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm">New conversation</button>
+            </form>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+            {% if not chat_messages %}
+            <div class="welcome-box" id="welcome-box">
+                <h2>Ask about Mechi Multiple Campus</h2>
+                <p>
+                    This assistant answers questions using the editable Mechi Multiple Campus guide file
+                    (programmes, subjects, eligibility, duration, scope, staff contacts, and TU resources).
+                    Select a suggested course or question, or write your own below.
+                </p>
+                <div class="welcome-grid">
+                    {% for q in suggested_questions|slice:":4" %}
+                    <button type="button" class="prompt-btn" data-prompt="{{ q }}">{{ q }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% for msg in chat_messages %}
+            <div class="msg-row {{ msg.role }}">
+                <div class="msg-bubble" {% if msg.role == 'assistant' %}data-raw="true"{% endif %}>{{ msg.content }}</div>
+                <div class="msg-meta">
+                    {% if msg.role == 'user' %}
+                    <span>You</span>
+                    {% else %}
+                    <span class="source-tag {% if not msg.is_matched %}unmatched{% endif %}">
+                        Source: {{ msg.source_section|default:"Campus Guide" }}{% if msg.is_matched and msg.confidence %} ({% widthratio msg.confidence 1 100 %}% match){% endif %}
+                    </span>
+                    {% endif %}
+                    <span>{{ msg.created_at|date:"H:i" }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="chat-composer">
+            <form id="chat-form" class="composer-form">
+                {% csrf_token %}
+                <input type="hidden" id="session-id-input" value="{{ active_session.pk }}">
+                <textarea
+                    id="chat-input"
+                    class="composer-input"
+                    rows="1"
+                    maxlength="1000"
+                    placeholder="Ask about courses, eligibility, subjects, duration, scope, or staff contacts..."
+                    aria-label="Ask a question"
+                ></textarea>
+                <button type="submit" id="chat-send-btn" class="btn btn-primary">Send</button>
+            </form>
+            <div class="composer-hint">Press Enter to send, Shift+Enter for a new line. Always confirm latest intake details directly with MMC.</div>
+        </div>
+    </section>
+</div>
+{% endblock %}
